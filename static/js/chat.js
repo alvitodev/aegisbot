@@ -263,9 +263,15 @@ function renderWelcomeState() {
     <div class="starter-cards-grid">
       ${dailyCards}
     </div>
+    <div class="intel-quick-bar" aria-label="Pencarian cepat data intelijen nyata">
+      <span class="intel-quick-label">Data Nyata:</span>
+      <button type="button" class="intel-chip" data-prompt="CVE terbaru">🔍 CVE Terbaru (CISA)</button>
+      <button type="button" class="intel-chip" data-prompt="Penipuan terbaru">📰 Penipuan Terbaru (ID)</button>
+      <button type="button" class="intel-chip" data-prompt="Kebocoran data terbesar">💥 Breach Terbesar (HIBP)</button>
+    </div>
   `;
 
-  welcomeBox.querySelectorAll(".starter-card").forEach((card) => {
+  welcomeBox.querySelectorAll(".starter-card, .intel-chip").forEach((card) => {
     card.addEventListener("click", () => {
       const prompt = card.getAttribute("data-prompt");
       if (prompt) sendMessage(prompt);
@@ -284,7 +290,7 @@ async function sendMessage(text) {
   if (welcome) welcome.remove();
 
   lastUserMessage = text;
-  addMessage("user", text);
+  const userBubble = addMessage("user", text);
   const typingRow = addTypingIndicator();
   input.disabled = true;
 
@@ -302,11 +308,24 @@ async function sendMessage(text) {
       return;
     }
 
-    const meta = data.intent
-      ? `intent: ${data.intent} · skor ${data.score.toFixed(2)}`
-      : `tidak dikenali · skor ${data.score.toFixed(2)}`;
+    if (data.redacted_message && userBubble) {
+      const uText = userBubble.querySelector(".bubble-text");
+      if (uText) uText.textContent = data.redacted_message;
+      lastUserMessage = data.redacted_message;
+      showToast("Password disensor otomatis dari riwayat demi privasi");
+    }
 
-    addMessage("bot", data.reply, meta, text);
+    let meta;
+    if (data.intent && data.intent.startsWith("tool:")) {
+      const toolName = data.tool || data.intent.replace("tool:", "");
+      meta = `tool: ${toolName} · live intel`;
+    } else {
+      meta = data.intent
+        ? `intent: ${data.intent} · skor ${data.score.toFixed(2)}`
+        : `tidak dikenali · skor ${data.score.toFixed(2)}`;
+    }
+
+    addMessage("bot", data.reply, meta, lastUserMessage);
   } catch (err) {
     typingRow.remove();
     addMessage("bot", "Gagal terhubung ke server. Periksa koneksi Anda.");
@@ -444,9 +463,9 @@ function renderDrawerData(data) {
       .map((u) => {
         return `
           <tr>
-            <td>${u.text}</td>
+            <td>${escapeHtml(u.text)}</td>
             <td><span class="score-pill">${Number(u.score || 0).toFixed(2)}</span></td>
-            <td class="time-cell">${u.created_at || "-"}</td>
+            <td class="time-cell">${escapeHtml(u.created_at || "-")}</td>
           </tr>
         `;
       })
@@ -465,6 +484,51 @@ function renderDrawerData(data) {
       </table>
     `;
   }
+
+  // Threat Intel counts
+  if (data.intel && data.intel.counts) {
+    const c = data.intel.counts;
+    const setTxt = (id, val) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = Number(val || 0).toLocaleString("id-ID");
+    };
+    setTxt("intel-count-phishing", c.phishing_domains);
+    setTxt("intel-count-kev", c.kev);
+    setTxt("intel-count-breaches", c.breaches);
+    setTxt("intel-count-scams", c.scam_reports);
+    setTxt("intel-count-tranco", c.legit_domains);
+    const syncEl = document.getElementById("intel-last-sync");
+    if (syncEl) {
+      syncEl.textContent = data.intel.last_success_at
+        ? `Sinkron: ${data.intel.last_success_at}`
+        : "Belum disinkron";
+    }
+  }
+}
+
+const btnSyncIntel = document.getElementById("btn-sync-intel");
+if (btnSyncIntel) {
+  btnSyncIntel.addEventListener("click", async () => {
+    const label = btnSyncIntel.querySelector("span");
+    const prev = label ? label.textContent : "Sinkron Data";
+    btnSyncIntel.disabled = true;
+    if (label) label.textContent = "Menyinkronkan...";
+    try {
+      const res = await fetch("/api/intel/sync", { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || "Gagal sinkronisasi data.");
+      } else {
+        showToast("Data intelijen ancaman berhasil diperbarui");
+        await openAnalyticsDrawer();
+      }
+    } catch (e) {
+      showToast("Gagal terhubung saat sinkronisasi.");
+    } finally {
+      btnSyncIntel.disabled = false;
+      if (label) label.textContent = prev;
+    }
+  });
 }
 
 // ---------------------------------------------------------------------

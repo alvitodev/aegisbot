@@ -103,5 +103,25 @@
     <p class="muted empty-state">Seluruh pertanyaan berhasil dikenali dengan baik.</p>
     {% endif %}
   </div>
+  <div class="admin-section">
+    <div class="section-title-row">
+      <h2>Intelijen Ancaman (Data Scraper)</h2>
+      <span class="text-caption">{{ intel.last_success_at if intel and intel.last_success_at else 'Belum disinkron' }}</span>
+    </div>
+    <div class="intel-mini-grid">
+      <div class="intel-mini-item"><span class="intel-mini-label">Phishing Domain</span><strong>{{ intel.counts.phishing_domains if intel else 0 }}</strong></div>
+      <div class="intel-mini-item"><span class="intel-mini-label">Phishing URL</span><strong>{{ intel.counts.phishing_urls if intel else 0 }}</strong></div>
+      <div class="intel-mini-item"><span class="intel-mini-label">CISA KEV</span><strong>{{ intel.counts.kev if intel else 0 }}</strong></div>
+      <div class="intel-mini-item"><span class="intel-mini-label">HIBP Breaches</span><strong>{{ intel.counts.breaches if intel else 0 }}</strong></div>
+      <div class="intel-mini-item"><span class="intel-mini-label">TurnBackHoax</span><strong>{{ intel.counts.scam_reports if intel else 0 }}</strong></div>
+      <div class="intel-mini-item"><span class="intel-mini-label">Tranco Legit</span><strong>{{ intel.counts.legit_domains if intel else 0 }}</strong></div>
+    </div>
+    <div class="intel-actions-row">
+      <a class="btn-ghost btn-sm" href="{{ url_for('api_export_intel', table='kev') }}"><span>Ekspor KEV CSV</span></a>
+      <a class="btn-ghost btn-sm" href="{{ url_for('api_export_intel', table='breaches') }}"><span>Ekspor Breaches CSV</span></a>
+      <a class="btn-ghost btn-sm" href="{{ url_for('api_export_intel', table='scam_reports') }}"><span>Ekspor Scam CSV</span></a>
+      <a class="btn-ghost btn-sm" href="{{ url_for('api_export_intel', table='phishing_domains') }}"><span>Ekspor Phishing CSV</span></a>
+    </div>
+  </div>
 </section>
 {% endblock %}

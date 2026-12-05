@@ -56,7 +56,7 @@
   </div>
 
   <form id="chat-form" class="chat-form" autocomplete="off">
-    <input id="chat-input" type="text" placeholder="Ketik pertanyaan atau kendala keamananmu (Enter untuk kirim)..." maxlength="500" required aria-label="Pesan">
+    <input id="chat-input" type="text" placeholder="Tanya keamanan siber, tempel URL, atau ketik 'CVE terbaru' / 'cek password ...'" maxlength="500" required aria-label="Pesan">
     <button type="submit" aria-label="Kirim pesan">
       <span>Kirim</span>
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -115,6 +115,46 @@
       </div>
       <div id="drawer-unknown-container" class="table-wrap">
         <div class="loading-state">Memuat data log...</div>
+      </div>
+    </div>
+
+    <div class="admin-section">
+      <div class="section-title-row">
+        <h3>Intelijen Ancaman (Data Scraper)</h3>
+        <span id="intel-last-sync" class="text-caption">Belum disinkron</span>
+      </div>
+      <div class="intel-mini-grid">
+        <div class="intel-mini-item">
+          <span class="intel-mini-label">Phishing</span>
+          <strong id="intel-count-phishing">{{ (intel_counts.phishing_domains or 0) if intel_counts else 0 }}</strong>
+        </div>
+        <div class="intel-mini-item">
+          <span class="intel-mini-label">CISA KEV</span>
+          <strong id="intel-count-kev">{{ (intel_counts.kev or 0) if intel_counts else 0 }}</strong>
+        </div>
+        <div class="intel-mini-item">
+          <span class="intel-mini-label">Breaches</span>
+          <strong id="intel-count-breaches">{{ (intel_counts.breaches or 0) if intel_counts else 0 }}</strong>
+        </div>
+        <div class="intel-mini-item">
+          <span class="intel-mini-label">Hoaks/Scam</span>
+          <strong id="intel-count-scams">{{ (intel_counts.scam_reports or 0) if intel_counts else 0 }}</strong>
+        </div>
+        <div class="intel-mini-item">
+          <span class="intel-mini-label">Tranco</span>
+          <strong id="intel-count-tranco">{{ (intel_counts.legit_domains or 0) if intel_counts else 0 }}</strong>
+        </div>
+      </div>
+      <div class="intel-actions-row">
+        <button id="btn-sync-intel" class="btn-ghost btn-sm" type="button" title="Tarik pembaruan data nyata dari 8 sumber publik">
+          <span>Sinkron Data</span>
+        </button>
+        <a class="btn-ghost btn-sm" href="{{ url_for('api_export_history', theme_id=theme.id) }}">
+          <span>Ekspor Chat CSV</span>
+        </a>
+        <a class="btn-ghost btn-sm" href="{{ url_for('api_export_intel', table='kev') }}">
+          <span>Ekspor KEV CSV</span>
+        </a>
       </div>
     </div>
 
