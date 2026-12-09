@@ -61,7 +61,7 @@ def fig1_architecture():
         ax.annotate("", xy=(x2, y2), xytext=(x1, y1),
                     arrowprops=dict(arrowstyle="-|>", color="#475569", lw=1.3))
 
-    ax.text(5.0, 5.72, "AegisBot Dual-Path Architecture: Hybrid NLP + Real-Time Threat Intelligence",
+    ax.text(5.0, 5.72, "AegisBot Dual-Path Architecture: Hybrid NLP + Threat Intelligence",
             ha="center", va="center", fontsize=10.5, fontweight="bold", color="#0f172a")
 
     box(0.2, 2.55, 1.5, 0.9, "User Input", "Chat / URL /\nPassword / CVE", fc="#ecfeff", ec=TEAL, tc=TEAL)
@@ -79,7 +79,7 @@ def fig1_architecture():
     box(7.1, 4.35, 2.65, 0.85, "8 Public Threat Feeds",
         "scraper.py -> threat_intel.db\n+ Live HIBP k-Anonymity API", fc="#f8fafc", ec="#64748b")
     box(7.1, 0.85, 2.65, 0.85, "Knowledge Base JSON",
-        "themes/aegis.json (40 Intents,\n497+ Patterns, 198 Responses)", fc="#f8fafc", ec="#64748b")
+        "themes/aegis.json (40 Intents,\n503 Patterns, 198 Responses)", fc="#f8fafc", ec="#64748b")
 
     # Output & Privacy
     box(7.1, 2.55, 2.65, 1.0, "Privacy Masking & Output",
