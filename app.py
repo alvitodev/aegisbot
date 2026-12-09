@@ -85,8 +85,12 @@ def create_app(config: dict | None = None) -> Flask:
             "chat.html",
             theme=theme,
             daily_suggestions=get_daily_suggestions(theme, target_date=hari),
+            all_suggestions=theme.get("daily_suggestions", []),
             today_label=hari.strftime("%d %b %Y"),
             intel_counts=intel_db.counts(),
+            last_success_at=intel_db.last_success_at(),
+            threshold=app.config["THRESHOLD"],
+            active_page="chat",
         )
 
     @app.route("/chat/<theme_id>")
@@ -97,8 +101,12 @@ def create_app(config: dict | None = None) -> Flask:
             "chat.html",
             theme=theme,
             daily_suggestions=get_daily_suggestions(theme, target_date=hari),
+            all_suggestions=theme.get("daily_suggestions", []),
             today_label=hari.strftime("%d %b %Y"),
             intel_counts=intel_db.counts(),
+            last_success_at=intel_db.last_success_at(),
+            threshold=app.config["THRESHOLD"],
+            active_page="chat",
         )
 
     @app.route("/admin/<theme_id>")
@@ -110,12 +118,17 @@ def create_app(config: dict | None = None) -> Flask:
             summary=history.summary(theme_id),
             stats=history.stats(theme_id),
             unknown=history.unknown_questions(theme_id),
+            recent=history.recent_activity(theme_id),
+            daily_counts=history.daily_counts(theme_id),
+            intents_count=len(theme.get("intents", [])),
+            sources=SUMBER,
             threshold=app.config["THRESHOLD"],
             intel={
                 "counts": intel_db.counts(),
                 "last_success_at": intel_db.last_success_at(),
                 "last_sync": intel_db.last_sync(),
             },
+            active_page="admin",
         )
 
     @app.route("/intel")
@@ -127,6 +140,8 @@ def create_app(config: dict | None = None) -> Flask:
             intel_counts=intel_db.counts(),
             last_success_at=intel_db.last_success_at(),
             sources=SUMBER,
+            threshold=app.config["THRESHOLD"],
+            active_page="intel",
         )
 
     # ------------------------------------------------------------------ #
@@ -155,11 +170,14 @@ def create_app(config: dict | None = None) -> Flask:
     @app.get("/api/analytics/<theme_id>")
     def api_analytics(theme_id):
         check_admin()
-        get_theme_or_404(theme_id)
+        theme = get_theme_or_404(theme_id)
         return jsonify({
             "summary": history.summary(theme_id),
             "stats": history.stats(theme_id),
             "unknown": history.unknown_questions(theme_id),
+            "recent": history.recent_activity(theme_id),
+            "daily_counts": history.daily_counts(theme_id),
+            "intents_count": len(theme.get("intents", [])),
             "threshold": app.config["THRESHOLD"],
             "intel": {
                 "counts": intel_db.counts(),

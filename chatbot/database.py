@@ -1,5 +1,6 @@
 """Penyimpanan riwayat percakapan menggunakan SQLite (modul bawaan Python)."""
 import sqlite3
+from datetime import date, timedelta
 from pathlib import Path
 
 SKEMA = """
@@ -83,3 +84,36 @@ class ChatHistory:
         total, gagal = r["total"] or 0, r["gagal"] or 0
         return {"total": total, "tidak_dikenali": gagal, "sesi": r["sesi"] or 0,
                 "persen_dikenali": round(100 * (total - gagal) / total, 1) if total else 0.0}
+
+    def recent_activity(self, theme: str, limit: int = 12) -> list[dict]:
+        """Aktivitas pertanyaan pengguna terbaru untuk tabel analitik."""
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT text, intent, score, created_at FROM messages "
+                "WHERE theme = ? AND sender = 'user' ORDER BY id DESC LIMIT ?",
+                (theme, limit),
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+    def daily_counts(self, theme: str, days: int = 7) -> list[dict]:
+        """Jumlah pertanyaan pengguna per hari selama N hari terakhir."""
+        hari_labels = ("Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min")
+        today = date.today()
+        start_day = today - timedelta(days=days - 1)
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT DATE(created_at) AS tgl, COUNT(*) AS jumlah "
+                "FROM messages WHERE theme = ? AND sender = 'user' "
+                "AND DATE(created_at) >= ? GROUP BY DATE(created_at)",
+                (theme, start_day.isoformat()),
+            ).fetchall()
+        counts_map = {r["tgl"]: int(r["jumlah"]) for r in rows if r["tgl"]}
+        result = []
+        for offset in range(days):
+            d = start_day + timedelta(days=offset)
+            result.append({
+                "date": d.isoformat(),
+                "label": hari_labels[d.weekday()],
+                "count": counts_map.get(d.isoformat(), 0),
+            })
+        return result

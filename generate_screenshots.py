@@ -6,6 +6,19 @@ from playwright.sync_api import sync_playwright
 brave_path = r"C:\Program Files\BraveSoftware\Brave-Browser\Application\brave.exe"
 BASE_URL = os.environ.get("AEGIS_URL", "http://127.0.0.1:5000").rstrip("/")
 
+def _launch_browser(p):
+    for kwargs in (
+        {"channel": "msedge", "headless": True},
+        {"executable_path": brave_path, "headless": True},
+        {"channel": "chrome", "headless": True},
+    ):
+        try:
+            return p.chromium.launch(**kwargs)
+        except Exception:
+            continue
+    return p.chromium.launch(headless=True)
+
+
 def run():
     # 0. Reset history first for clean initial state
     try:
@@ -15,68 +28,66 @@ def run():
         print("Reset history note:", e)
 
     with sync_playwright() as p:
-        browser = p.chromium.launch(executable_path=brave_path, headless=True)
-        context = browser.new_context(viewport={"width": 1280, "height": 850})
+        browser = _launch_browser(p)
+        context = browser.new_context(viewport={"width": 1440, "height": 900})
         page = context.new_page()
 
         # 1. Halaman Utama (Direct Zero-Friction Landing)
         print("Capturing 01-halaman-utama.png...")
-        page.goto(f"{BASE_URL}/")
-        page.wait_for_selector(".welcome-box")
-        time.sleep(1)
+        page.goto(f"{BASE_URL}/", wait_until="networkidle")
+        page.wait_for_selector(".welcome-stage", timeout=8000)
+        time.sleep(0.8)
         page.screenshot(path="screenshots/01-halaman-utama.png")
 
         # 2. Halaman Chat AegisBot (Percakapan Aktif)
         print("Capturing 02-chat-aegis.png...")
-        # Klik starter card pertama dari rekomendasi harian
-        starter_card = page.wait_for_selector('.starter-card', timeout=6000)
-        if starter_card:
-            starter_card.click()
-        # Tunggu sampai ada respons bot
-        page.wait_for_selector(".msg-bot", timeout=8000)
-        time.sleep(1.0)
+        topic_card = page.wait_for_selector(".topic-card", timeout=6000)
+        if topic_card:
+            topic_card.click()
+        page.wait_for_selector(".bot-card", timeout=8000)
+        time.sleep(0.8)
 
         # Kirim pertanyaan kedua via input (real tool query)
         page.fill("#chat-input", "CVE terbaru")
         page.press("#chat-input", "Enter")
-        time.sleep(1.5)
+        page.wait_for_function("document.querySelectorAll('.bot-card').length >= 2", timeout=8000)
+        time.sleep(0.8)
 
         page.screenshot(path="screenshots/02-chat-aegis.png")
 
-        # 3. Mode Belajar / Interactive Explain Inspector
+        # 3. Mode Belajar / Interactive Explain Inspector (pada balasan NLP Q&A pertama)
         print("Capturing 03-mode-belajar.png...")
-        # Klik meta-badge pada respons terakhir untuk membuka rincian intent
-        meta_badges = page.query_selector_all(".meta-badge")
-        if meta_badges:
-            meta_badges[-1].click()
-            time.sleep(1.5)
+        inspect_btns = page.locator("button.action-pill:has-text('Inspeksi maksud')")
+        if inspect_btns.count() > 0:
+            inspect_btns.first.click()
+            page.wait_for_selector(".inspect-box", timeout=6000)
+            time.sleep(0.8)
 
         page.screenshot(path="screenshots/03-mode-belajar.png")
 
         # Kirim pertanyaan di luar domain agar tercatat di log analitik
         page.fill("#chat-input", "Berapa harga tiket pesawat ke Tokyo?")
         page.press("#chat-input", "Enter")
-        time.sleep(1.5)
+        time.sleep(1.0)
 
-        # 4. Slide-Over Analytics Drawer (Zero Page Reload)
+        # 4. Slide-Over Session Summary Drawer (Zero Page Reload)
         print("Capturing 04-admin-aegis.png...")
         page.click("#btn-stats")
         page.wait_for_selector(".stats-drawer.drawer-open", timeout=6000)
-        time.sleep(1.5)
+        time.sleep(1.0)
         page.screenshot(path="screenshots/04-admin-aegis.png")
 
         # Tutup drawer
         page.keyboard.press("Escape")
-        time.sleep(0.5)
+        time.sleep(0.4)
 
-        # 4b. Halaman Threat Explorer & Security Scanner (/intel)
+        # 4b. Halaman Penjelajah Ancaman & Security Scanner (/intel)
         print("Capturing 07-intel-explorer.png...")
-        page.goto(f"{BASE_URL}/intel")
-        page.wait_for_selector("#url-scan-input", timeout=6000)
-        page.fill("#url-scan-input", "https://bca-klik-info.xyz/login")
-        page.press("#url-scan-input", "Enter")
-        page.wait_for_selector("#url-scan-result .level-badge", timeout=6000)
-        time.sleep(1.0)
+        page.goto(f"{BASE_URL}/intel", wait_until="networkidle")
+        page.wait_for_selector("button.example-link:has-text('bca-klik-info.xyz')", timeout=6000)
+        page.click("button.example-link:has-text('bca-klik-info.xyz')")
+        page.wait_for_selector("#url-scan-result .seg-meter", timeout=6000)
+        time.sleep(0.8)
         page.screenshot(path="screenshots/07-intel-explorer.png")
 
         # 5. Screenshot Terminal Evaluate

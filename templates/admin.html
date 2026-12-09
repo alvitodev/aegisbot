@@ -2,69 +2,122 @@
 
 {% block title %}Analitik {{ theme.bot_name }} &middot; {{ theme.name }}{% endblock %}
 {% block color %}{{ theme.color }}{% endblock %}
+{% block breadcrumb %}Analitik{% endblock %}
 
-{% block header_extra %}
-<div class="header-actions">
-  <a class="btn-ghost" href="{{ url_for('chat_page', theme_id=theme.id) }}">
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>
-    </svg>
-    <span>Kembali ke chat</span>
-  </a>
-</div>
+{% block topbar_actions %}
+<span class="status-pill-live">
+  <span class="live-dot" aria-hidden="true"></span>
+  <span>Data live &middot; SQLite</span>
+</span>
 {% endblock %}
 
 {% block content %}
-<section class="admin">
-  <div class="admin-head">
+<section class="page-stack">
+  <div class="page-hero-head">
     <div>
-      <h1>Analitik &middot; {{ theme.name }}</h1>
-      <p class="muted">Pantau distribusi intent, tingkat pengenalan kueri, dan daftar pertanyaan yang belum dikenali pada ambang batas <code>{{ threshold }}</code>.</p>
+      <span class="eyebrow">PANTAUAN RUANG KERJA</span>
+      <h1>Analitik &amp; pemantauan</h1>
+      <p class="page-sub">Pola pertanyaan pengguna pada <strong>{{ theme.name }}</strong> (ambang pengenalan <code>{{ threshold }}</code>) dan kesehatan sumber intelijen.</p>
     </div>
-    <span class="badge-mono">themes/{{ theme.id }}.json</span>
+    <span class="badge-soft">themes/{{ theme.id }}.json</span>
   </div>
 
-  <div class="stat-grid">
-    <div class="stat">
-      <span class="stat-label">Total Pertanyaan</span>
-      <span class="stat-num">{{ summary.total }}</span>
+  <!-- 4 KPI Cards -->
+  <div class="kpi-grid-4">
+    <div class="kpi-card">
+      <span class="kpi-label-top">Total permintaan</span>
+      <strong class="metric-mint kpi-xl">{{ summary.total }}</strong>
+      <span class="kpi-label">Riwayat terekam</span>
     </div>
-    <div class="stat">
-      <span class="stat-label">Rasio Dikenali</span>
-      <span class="stat-num">{{ summary.persen_dikenali }}%</span>
+    <div class="kpi-card">
+      <span class="kpi-label-top">Maksud dikenali</span>
+      <strong class="metric-mint kpi-xl">{{ summary.persen_dikenali }}%</strong>
+      <span class="kpi-label">{{ summary.total - summary.tidak_dikenali }} dari {{ summary.total }}</span>
     </div>
-    <div class="stat">
-      <span class="stat-label">Tidak Dikenali</span>
-      <span class="stat-num">{{ summary.tidak_dikenali }}</span>
+    <div class="kpi-card">
+      <span class="kpi-label-top">Dikenali / tidak dikenali</span>
+      <strong class="metric-mint kpi-xl">{{ summary.total - summary.tidak_dikenali }} / {{ summary.tidak_dikenali }}</strong>
+      <span class="kpi-label">Ambang pengenalan {{ (threshold * 100)|int }}%</span>
     </div>
-    <div class="stat">
-      <span class="stat-label">Sesi Pengunjung</span>
-      <span class="stat-num">{{ summary.sesi }}</span>
+    <div class="kpi-card">
+      <span class="kpi-label-top">Sesi unik</span>
+      <strong class="metric-mint kpi-xl">{{ summary.sesi }}</strong>
+      <span class="kpi-label">Pengunjung aktif</span>
     </div>
   </div>
 
-  <div class="admin-section">
-    <h2>Distribusi Intent</h2>
-    {% if stats %}
+  <!-- Middle Charts Row -->
+  <div class="analytics-grid-2">
+    <!-- Top Intents -->
+    <div class="panel-card">
+      <span class="eyebrow">APA YANG DITANYAKAN</span>
+      <h2 class="panel-title">Topik paling sering muncul</h2>
+      {% if stats %}
+      <div class="topic-bars">
+        {% for s in stats[:6] %}
+        {% set pct = (100 * s.jumlah / summary.total) | round(1) if summary.total else 0 %}
+        <div class="topic-bar-item">
+          <div class="topic-bar-meta">
+            <span>{{ s.intent }}</span>
+            <strong class="metric-mint">{{ pct }}%</strong>
+          </div>
+          <div class="progress-track">
+            <span class="progress-fill" style="width: {{ pct }}%"></span>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="muted empty-state">Belum ada log percakapan untuk asisten ini.</p>
+      {% endif %}
+    </div>
+
+    <!-- 7-Day Vertical Bar Chart with Value Labels -->
+    <div class="panel-card">
+      <span class="eyebrow">AKTIVITAS HARIAN</span>
+      <h2 class="panel-title">Pemeriksaan per hari (7 hari terakhir)</h2>
+      {% set max_day = (daily_counts | map(attribute='count') | max) if daily_counts else 0 %}
+      <div class="vbar-chart" role="img" aria-label="Grafik pemeriksaan 7 hari terakhir">
+        {% for d in daily_counts %}
+        {% set h_pct = ((100 * d.count / max_day) | round(0) | int) if max_day > 0 else 0 %}
+        <div class="vbar-col" title="{{ d.date }}: {{ d.count }} permintaan">
+          <span class="vbar-val">{{ d.count }}</span>
+          <div class="vbar-track">
+            <div class="vbar-fill {% if loop.last %}latest{% endif %}" style="height: {{ h_pct if d.count > 0 else 4 }}%;"></div>
+          </div>
+          <span class="vbar-label">{{ d.label }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent Activity Table -->
+  <div class="panel-card">
+    <div class="catalog-top-row">
+      <h2>Aktivitas terbaru</h2>
+      <a class="btn-outline btn-xs" href="{{ url_for('api_export_history', theme_id=theme.id) }}">&#8595; CSV</a>
+    </div>
+    {% if recent %}
     <div class="table-wrap">
-      <table class="table">
+      <table class="table responsive-catalog">
         <thead>
           <tr>
-            <th>Intent</th>
-            <th>Jumlah</th>
-            <th>Proporsi</th>
+            <th>Waktu</th>
+            <th>Permintaan</th>
+            <th>Maksud / alat</th>
+            <th>Keyakinan</th>
           </tr>
         </thead>
         <tbody>
-        {% for s in stats %}
+        {% for r in recent %}
           <tr>
-            <td><span class="intent-tag">{{ s.intent }}</span></td>
-            <td class="num-cell">{{ s.jumlah }}</td>
-            <td>
-              <div class="bar-wrap">
-                <div class="bar"><span style="width: {{ (100 * s.jumlah / summary.total) | round(1) }}%"></span></div>
-                <span class="bar-pct">{{ (100 * s.jumlah / summary.total) | round(1) }}%</span>
-              </div>
+            <td data-label="Waktu" class="time-cell">{{ r.created_at }}</td>
+            <td data-label="Permintaan">{{ r.text }}</td>
+            <td data-label="Maksud">{{ r.intent if r.intent else 'tidak dikenali' }}</td>
+            <td data-label="Keyakinan">
+              {% set sc = ((r.score or 0) * 100) | round(0) | int %}
+              <span class="{% if r.intent %}metric-mint{% else %}text-warn{% endif %}">{{ sc }}%</span>
             </td>
           </tr>
         {% endfor %}
@@ -72,28 +125,29 @@
       </table>
     </div>
     {% else %}
-    <p class="muted empty-state">Belum ada log percakapan untuk asisten ini.</p>
+    <p class="muted empty-state">Belum ada aktivitas percakapan tercatat.</p>
     {% endif %}
   </div>
 
-  <div class="admin-section">
-    <h2>Pertanyaan Tidak Dikenali (Terbaru)</h2>
+  <!-- Unknown Questions Table (for pattern expansion + pytest verification) -->
+  <div class="panel-card">
+    <h2>Pertanyaan tidak dikenali (terbaru)</h2>
     {% if unknown %}
     <div class="table-wrap">
-      <table class="table">
+      <table class="table responsive-catalog">
         <thead>
           <tr>
             <th>Pertanyaan</th>
-            <th>Skor Tertinggi</th>
+            <th>Skor tertinggi</th>
             <th>Waktu</th>
           </tr>
         </thead>
         <tbody>
         {% for u in unknown %}
           <tr>
-            <td>{{ u.text }}</td>
-            <td><span class="score-pill">{{ "%.2f" | format(u.score or 0) }}</span></td>
-            <td class="time-cell">{{ u.created_at }}</td>
+            <td data-label="Pertanyaan">{{ u.text }}</td>
+            <td data-label="Skor"><span class="score-pill">{{ "%.2f" | format(u.score or 0) }}</span></td>
+            <td data-label="Waktu" class="time-cell">{{ u.created_at }}</td>
           </tr>
         {% endfor %}
         </tbody>
@@ -103,24 +157,33 @@
     <p class="muted empty-state">Seluruh pertanyaan berhasil dikenali dengan baik.</p>
     {% endif %}
   </div>
-  <div class="admin-section">
-    <div class="section-title-row">
-      <h2>Intelijen Ancaman (Data Scraper)</h2>
-      <span class="text-caption">{{ intel.last_success_at if intel and intel.last_success_at else 'Belum disinkron' }}</span>
+
+  <!-- Bottom 2-Column Info Cards -->
+  <div class="analytics-bottom-grid">
+    <div class="panel-card">
+      <span class="eyebrow">BASIS PENGETAHUAN</span>
+      <h2 class="panel-title-lg">{{ intents_count }} topik panduan</h2>
+      <p class="panel-sub">Sandi &amp; 2FA, phishing &amp; APK, malware, Wi-Fi, pemulihan akun, penipuan finansial &amp; QRIS, serta privasi digital.</p>
+      <span class="badge-soft mt-sm">Ambang pengenalan &middot; {{ (threshold * 100)|int }}% ({{ threshold }})</span>
     </div>
-    <div class="intel-mini-grid">
-      <div class="intel-mini-item"><span class="intel-mini-label">Phishing Domain</span><strong>{{ intel.counts.phishing_domains if intel else 0 }}</strong></div>
-      <div class="intel-mini-item"><span class="intel-mini-label">Phishing URL</span><strong>{{ intel.counts.phishing_urls if intel else 0 }}</strong></div>
-      <div class="intel-mini-item"><span class="intel-mini-label">CISA KEV</span><strong>{{ intel.counts.kev if intel else 0 }}</strong></div>
-      <div class="intel-mini-item"><span class="intel-mini-label">HIBP Breaches</span><strong>{{ intel.counts.breaches if intel else 0 }}</strong></div>
-      <div class="intel-mini-item"><span class="intel-mini-label">TurnBackHoax</span><strong>{{ intel.counts.scam_reports if intel else 0 }}</strong></div>
-      <div class="intel-mini-item"><span class="intel-mini-label">Tranco Legit</span><strong>{{ intel.counts.legit_domains if intel else 0 }}</strong></div>
-    </div>
-    <div class="intel-actions-row">
-      <a class="btn-ghost btn-sm" href="{{ url_for('api_export_intel', table='kev') }}"><span>Ekspor KEV CSV</span></a>
-      <a class="btn-ghost btn-sm" href="{{ url_for('api_export_intel', table='breaches') }}"><span>Ekspor Breaches CSV</span></a>
-      <a class="btn-ghost btn-sm" href="{{ url_for('api_export_intel', table='scam_reports') }}"><span>Ekspor Scam CSV</span></a>
-      <a class="btn-ghost btn-sm" href="{{ url_for('api_export_intel', table='phishing_domains') }}"><span>Ekspor Phishing CSV</span></a>
+
+    <div class="panel-card">
+      <span class="eyebrow">STATUS SINKRONISASI</span>
+      <h2 class="panel-title-lg">8 sumber &middot; threat_intel.db</h2>
+      <div class="source-pills-wrap">
+        {% for key, info in sources.items() %}
+        <span class="source-pill"><span class="live-dot"></span>{{ info.label }}</span>
+        {% endfor %}
+      </div>
+      <p class="sync-meta-caption mt-sm">
+        Terakhir disinkronkan: {{ intel.last_success_at if intel and intel.last_success_at else 'Belum disinkron' }}
+      </p>
+      <div class="export-cluster mt-sm">
+        <a class="btn-outline btn-xs" href="{{ url_for('api_export_intel', table='kev') }}">&#8595; KEV CSV</a>
+        <a class="btn-outline btn-xs" href="{{ url_for('api_export_intel', table='breaches') }}">&#8595; Breaches CSV</a>
+        <a class="btn-outline btn-xs" href="{{ url_for('api_export_intel', table='scam_reports') }}">&#8595; Scam CSV</a>
+        <a class="btn-outline btn-xs" href="{{ url_for('api_export_intel', table='phishing_domains') }}">&#8595; Phishing CSV</a>
+      </div>
     </div>
   </div>
 </section>
