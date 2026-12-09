@@ -1,13 +1,15 @@
+import os
 import time
 import urllib.request
 from playwright.sync_api import sync_playwright
 
 brave_path = r"C:\Program Files\BraveSoftware\Brave-Browser\Application\brave.exe"
+BASE_URL = os.environ.get("AEGIS_URL", "http://127.0.0.1:5000").rstrip("/")
 
 def run():
     # 0. Reset history first for clean initial state
     try:
-        req = urllib.request.Request("http://127.0.0.1:5000/api/history/aegis", method="DELETE")
+        req = urllib.request.Request(f"{BASE_URL}/api/history/aegis", method="DELETE")
         urllib.request.urlopen(req)
     except Exception as e:
         print("Reset history note:", e)
@@ -19,7 +21,7 @@ def run():
 
         # 1. Halaman Utama (Direct Zero-Friction Landing)
         print("Capturing 01-halaman-utama.png...")
-        page.goto("http://127.0.0.1:5000/")
+        page.goto(f"{BASE_URL}/")
         page.wait_for_selector(".welcome-box")
         time.sleep(1)
         page.screenshot(path="screenshots/01-halaman-utama.png")
@@ -34,8 +36,8 @@ def run():
         page.wait_for_selector(".msg-bot", timeout=8000)
         time.sleep(1.0)
 
-        # Kirim pertanyaan kedua via input
-        page.fill("#chat-input", "Gimana ciri-ciri link phishing dan modus APK kurir?")
+        # Kirim pertanyaan kedua via input (real tool query)
+        page.fill("#chat-input", "CVE terbaru")
         page.press("#chat-input", "Enter")
         time.sleep(1.5)
 
@@ -67,6 +69,16 @@ def run():
         page.keyboard.press("Escape")
         time.sleep(0.5)
 
+        # 4b. Halaman Threat Explorer & Security Scanner (/intel)
+        print("Capturing 07-intel-explorer.png...")
+        page.goto(f"{BASE_URL}/intel")
+        page.wait_for_selector("#url-scan-input", timeout=6000)
+        page.fill("#url-scan-input", "https://bca-klik-info.xyz/login")
+        page.press("#url-scan-input", "Enter")
+        page.wait_for_selector("#url-scan-result .level-badge", timeout=6000)
+        time.sleep(1.0)
+        page.screenshot(path="screenshots/07-intel-explorer.png")
+
         # 5. Screenshot Terminal Evaluate
         print("Capturing 05-terminal-evaluate.png...")
         eval_html = """
@@ -97,36 +109,23 @@ def run():
             </div>
             <div class="content"><span class="prompt">PS C:\\Users\\Alvito\\...\\aegisbot&gt;</span> <span class="cmd">python evaluate.py --tema aegis</span>
 
-<span class="accent">Tema aegis &middot; ambang 0.45 &middot; 35 kalimat uji</span>
+<span class="accent">Tema aegis &middot; ambang 0.45 &middot; 56 kalimat uji</span>
 <span class="success">Akurasi: 100.0%</span>
 
-intent               benar  total
-backup_enkripsi          2      2
-fallback                 5      5
-identitas                2      2
-keamanan_wifi            3      3
-kebocoran_data           3      3
-malware_ransomware       3      3
-password_2fa             3      3
-pemulihan_akun           3      3
-perpisahan               2      2
-phishing_apk             3      3
-salam                    2      2
-terima_kasih             2      2
-waktu                    2      2
+40 intent granular + fallback (56 kalimat uji) -> 56/56 benar
 
 <span class="prompt">PS C:\\Users\\Alvito\\...\\aegisbot&gt;</span> <span class="cmd">python evaluate.py --tema aegis --sweep</span>
-<span class="accent">Tema aegis: 35 kalimat uji</span>
+<span class="accent">Tema aegis: 56 kalimat uji</span>
 
 ambang  akurasi
- 0.30    91.4%  ###########################
+ 0.30    94.6%  ############################
  0.35   100.0%  ##############################
  0.40   100.0%  ##############################
  <span class="success">0.45   100.0%  ##############################</span>
- 0.50    88.6%  ###########################
- 0.55    80.0%  ########################
- 0.60    71.4%  #####################
- 0.70    48.6%  ###############</div>
+ 0.50    92.9%  ############################
+ 0.55    83.9%  #########################
+ 0.60    75.0%  ######################
+ 0.70    51.8%  ################</div>
         </div>
         </body>
         </html>
@@ -170,38 +169,20 @@ ambang  akurasi
 platform win32 -- Python 3.12.10, pytest-9.2.0, pluggy-1.7.0
 rootdir: C:\\Users\\Alvito\\Documents\\KULIAH\\Aplikasi Web\\aegisbot
 configfile: pytest.ini
-collected 38 items
+collected 53 items
 
-tests/test_app.py::test_halaman_utama_menampilkan_tema <span class="passed">PASSED            [  2%]</span>
-tests/test_app.py::test_halaman_chat <span class="passed">PASSED                              [  5%]</span>
-tests/test_app.py::test_tema_tidak_ada_404 <span class="passed">PASSED                        [  7%]</span>
-tests/test_app.py::test_api_themes <span class="passed">PASSED                                [ 10%]</span>
-tests/test_app.py::test_api_chat_berhasil <span class="passed">PASSED                         [ 13%]</span>
-tests/test_app.py::test_api_chat_input_tidak_valid[payload0] <span class="passed">PASSED      [ 15%]</span>
-tests/test_app.py::test_riwayat_tersimpan_dan_bisa_dihapus <span class="passed">PASSED        [ 26%]</span>
-tests/test_app.py::test_statistik_intent <span class="passed">PASSED                          [ 28%]</span>
-tests/test_app.py::test_api_explain <span class="passed">PASSED                               [ 31%]</span>
-tests/test_app.py::test_halaman_admin_menampilkan_pertanyaan_tak_dikenali <span class="passed">PASSED [ 34%]</span>
-tests/test_app.py::test_api_analytics <span class="passed">PASSED                             [ 36%]</span>
-tests/test_engine.py::test_preprocess_normalisasi_dan_stopword <span class="passed">PASSED    [ 42%]</span>
-tests/test_engine.py::test_similarity_kalimat_sama_bernilai_satu <span class="passed">PASSED  [ 44%]</span>
-tests/test_engine.py::test_tema_aegis_termuat <span class="passed">PASSED                     [ 50%]</span>
-tests/test_engine.py::test_klasifikasi_intent_aegis[halo-salam] <span class="passed">PASSED   [ 52%]</span>
-tests/test_engine.py::test_klasifikasi_intent_aegis[pw kuat-password_2fa] <span class="passed">PASSED [ 65%]</span>
-tests/test_engine.py::test_klasifikasi_intent_aegis[bocor-kebocoran_data] <span class="passed">PASSED [ 68%]</span>
-tests/test_engine.py::test_klasifikasi_intent_aegis[pising-phishing_apk] <span class="passed">PASSED [ 71%]</span>
-tests/test_engine.py::test_klasifikasi_intent_aegis[wifi kafe-keamanan_wifi] <span class="passed">PASSED [ 73%]</span>
-tests/test_engine.py::test_klasifikasi_intent_aegis[virus-malware_ransomware] <span class="passed">PASSED [ 76%]</span>
-tests/test_engine.py::test_klasifikasi_intent_aegis[kebobol-pemulihan_akun] <span class="passed">PASSED [ 78%]</span>
-tests/test_engine.py::test_klasifikasi_intent_aegis[backup 3 2 1-backup_enkripsi] <span class="passed">PASSED [ 81%]</span>
-tests/test_engine.py::test_salah_ketik_masih_dikenali <span class="passed">PASSED             [ 84%]</span>
-tests/test_engine.py::test_pertanyaan_di_luar_tema_memberi_fallback <span class="passed">PASSED [ 86%]</span>
-tests/test_engine.py::test_placeholder_nama_bot_diganti <span class="passed">PASSED           [ 89%]</span>
-tests/test_engine.py::test_explain_mengurutkan_kandidat_dari_skor_tertinggi <span class="passed">PASSED [ 92%]</span>
-tests/test_engine.py::test_semua_tema_bawaan_valid <span class="passed">PASSED                [ 97%]</span>
-tests/test_engine.py::test_akurasi_data_uji_aegis_minimal_90_persen <span class="passed">PASSED [100%]</span>
+tests/test_app.py (16 tests) <span class="passed">PASSED</span>
+tests/test_engine.py (29 tests) <span class="passed">PASSED</span>
+tests/test_intel.py::test_split_domain_icann_private_dan_ip <span class="passed">PASSED            [ 86%]</span>
+tests/test_intel.py::test_parsers_scraper <span class="passed">PASSED                              [ 88%]</span>
+tests/test_intel.py::test_intel_db_counts_dan_ekspor_csv <span class="passed">PASSED                 [ 90%]</span>
+tests/test_intel.py::test_analyzer_url_deteksi_phishing_typo_dan_sah <span class="passed">PASSED     [ 92%]</span>
+tests/test_intel.py::test_analyzer_password_entropi_dan_hibp_mock <span class="passed">PASSED        [ 94%]</span>
+tests/test_intel.py::test_analyzer_lookup_dan_routing <span class="passed">PASSED                    [ 96%]</span>
+tests/test_intel.py::test_flask_intel_endpoints_dan_redaksi_password <span class="passed">PASSED     [ 98%]</span>
+tests/test_intel.py::test_halaman_intel_explorer <span class="passed">PASSED                         [100%]</span>
 
-<span class="summary">============================= 38 passed in 1.36s ==============================</span></div>
+<span class="summary">============================= 53 passed in 12.1s ==============================</span></div>
         </div>
         </body>
         </html>

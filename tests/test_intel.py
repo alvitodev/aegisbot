@@ -257,3 +257,16 @@ def test_flask_intel_endpoints_dan_redaksi_password(tmp_path):
     assert csv_kev.status_code == 200
     assert "CVE-2026-5555" in csv_kev.get_data(as_text=True)
     assert c.get("/api/export/intel/tidak-ada").status_code == 404
+
+
+def test_halaman_intel_explorer(tmp_path):
+    intel_path = tmp_path / "intel.db"
+    ThreatIntelDB(intel_path)
+    app = create_app({
+        "TESTING": True,
+        "DATABASE": str(tmp_path / "chat.db"),
+        "INTEL_DB": str(intel_path),
+    })
+    res = app.test_client().get("/intel")
+    assert res.status_code == 200
+    assert "Threat Explorer" in res.get_data(as_text=True)

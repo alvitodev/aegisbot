@@ -1312,6 +1312,186 @@ a {
   font-size: 12px !important;
 }
 
+/* ---------- Threat Explorer & Security Scanner (/intel) ---------- */
+.intel-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.scanner-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 16px;
+}
+
+.scanner-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.scanner-card h2 {
+  font-size: 16px;
+  margin: 0;
+}
+
+.scanner-form {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.scanner-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+}
+
+.scanner-form button[type="submit"] {
+  padding: 10px 16px;
+  border-radius: 10px;
+  border: none;
+  background: var(--primary);
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 13.5px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.pw-input-wrap {
+  flex: 1;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.privacy-note {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.intel-result {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.result-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.level-badge {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.level-safe {
+  background: rgba(34, 197, 94, 0.16);
+  color: #16a34a;
+}
+
+.level-warn {
+  background: rgba(234, 179, 8, 0.18);
+  color: #ca8a04;
+}
+
+.level-danger {
+  background: rgba(239, 68, 68, 0.18);
+  color: #dc2626;
+}
+
+.risk-meter {
+  width: 100%;
+  height: 8px;
+  background: var(--border);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.risk-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+
+.risk-fill.level-safe { background: #16a34a; }
+.risk-fill.level-warn { background: #eab308; }
+.risk-fill.level-danger { background: #ef4444; }
+
+.result-host {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.result-signals {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.catalog-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.tab-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tab-btn {
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tab-btn.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #ffffff;
+}
+
+.catalog-search {
+  min-width: 260px;
+  flex: 1;
+  max-width: 420px;
+}
+
 /* ---------- Confirmation Modal ---------- */
 .modal-backdrop {
   position: fixed;

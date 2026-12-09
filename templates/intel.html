@@ -1,0 +1,292 @@
+{% extends "base.html" %}
+
+{% block title %}Threat Explorer &amp; Scanner &middot; {{ theme.bot_name }}{% endblock %}
+{% block color %}{{ theme.color }}{% endblock %}
+
+{% block header_extra %}
+<div class="header-actions">
+  <a class="btn-ghost" href="{{ url_for('index') }}">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>
+    </svg>
+    <span>Kembali ke Chat</span>
+  </a>
+  <a class="btn-ghost" href="{{ url_for('admin_page', theme_id=theme.id) }}">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
+    </svg>
+    <span>Admin</span>
+  </a>
+</div>
+{% endblock %}
+
+{% block content %}
+<section class="intel-page">
+  <div class="admin-head">
+    <div>
+      <h1>Threat Explorer &amp; Security Scanner</h1>
+      <p class="muted">Pemindaian tautan phishing, audit kata sandi NIST + HIBP <em>k-anonymity</em>, dan eksplorasi dataset intelijen nyata.</p>
+    </div>
+    <span class="badge-mono">{{ last_success_at if last_success_at else 'Belum disinkron' }}</span>
+  </div>
+
+  <!-- Ringkasan Dataset Threat Intel -->
+  <div class="intel-mini-grid">
+    <div class="intel-mini-item">
+      <span class="intel-mini-label">Phishing Domains</span>
+      <strong>{{ "{:,}".format(intel_counts.phishing_domains or 0) }}</strong>
+    </div>
+    <div class="intel-mini-item">
+      <span class="intel-mini-label">OpenPhish URLs</span>
+      <strong>{{ "{:,}".format(intel_counts.phishing_urls or 0) }}</strong>
+    </div>
+    <div class="intel-mini-item">
+      <span class="intel-mini-label">CISA KEV</span>
+      <strong>{{ "{:,}".format(intel_counts.kev or 0) }}</strong>
+    </div>
+    <div class="intel-mini-item">
+      <span class="intel-mini-label">HIBP Breaches</span>
+      <strong>{{ "{:,}".format(intel_counts.breaches or 0) }}</strong>
+    </div>
+    <div class="intel-mini-item">
+      <span class="intel-mini-label">Tranco Legit</span>
+      <strong>{{ "{:,}".format(intel_counts.legit_domains or 0) }}</strong>
+    </div>
+    <div class="intel-mini-item">
+      <span class="intel-mini-label">TurnBackHoax</span>
+      <strong>{{ "{:,}".format(intel_counts.scam_reports or 0) }}</strong>
+    </div>
+  </div>
+
+  <!-- Dua Scanner Interaktif -->
+  <div class="scanner-grid">
+    <div class="scanner-card">
+      <div class="section-title-row">
+        <h2>URL &amp; Phishing Scanner</h2>
+        <span class="text-caption">OpenPhish + Phishing Army + Tranco + PSL</span>
+      </div>
+      <form id="url-scan-form" class="scanner-form">
+        <input id="url-scan-input" type="text" placeholder="Tempel URL atau domain (mis. https://bca-klik-info.xyz/login)" required aria-label="URL untuk dipindai">
+        <button type="submit">Pindai URL</button>
+      </form>
+      <div id="url-scan-result" class="intel-result" hidden></div>
+    </div>
+
+    <div class="scanner-card">
+      <div class="section-title-row">
+        <h2>Password Strength &amp; HIBP Audit</h2>
+        <span class="text-caption">NIST SP 800-63B Rev. 4 + k-anonymity</span>
+      </div>
+      <form id="pw-scan-form" class="scanner-form">
+        <div class="pw-input-wrap">
+          <input id="pw-scan-input" type="password" placeholder="Masukkan kata sandi uji..." required aria-label="Kata sandi untuk diaudit">
+          <button id="pw-toggle-btn" class="btn-ghost btn-sm" type="button" aria-label="Tampilkan atau sembunyikan kata sandi">Lihat</button>
+        </div>
+        <button type="submit">Audit Sandi</button>
+      </form>
+      <p class="privacy-note">Privasi terjaga: sandi tidak pernah disimpan ke database dan hanya 5 karakter awal hash SHA-1 yang dikirim ke HIBP.</p>
+      <div id="pw-scan-result" class="intel-result" hidden></div>
+    </div>
+  </div>
+
+  <!-- Katalog Threat Intel Interaktif -->
+  <div class="admin-section">
+    <div class="section-title-row">
+      <h2>Katalog Intelijen Ancaman</h2>
+      <div class="intel-actions-row">
+        <a class="btn-ghost btn-sm" href="{{ url_for('api_export_intel', table='kev') }}">Ekspor KEV CSV</a>
+        <a class="btn-ghost btn-sm" href="{{ url_for('api_export_intel', table='breaches') }}">Ekspor Breaches CSV</a>
+        <a class="btn-ghost btn-sm" href="{{ url_for('api_export_intel', table='scam_reports') }}">Ekspor Scam CSV</a>
+        <a class="btn-ghost btn-sm" href="{{ url_for('api_export_intel', table='phishing_domains') }}">Ekspor Phishing CSV</a>
+      </div>
+    </div>
+
+    <div class="catalog-controls">
+      <div class="tab-bar" role="tablist" aria-label="Pilih katalog intelijen">
+        <button type="button" class="tab-btn active" data-tab="kev" role="tab" aria-selected="true">CISA KEV (CVE)</button>
+        <button type="button" class="tab-btn" data-tab="breaches" role="tab" aria-selected="false">HIBP Breaches</button>
+        <button type="button" class="tab-btn" data-tab="scams" role="tab" aria-selected="false">TurnBackHoax ID</button>
+      </div>
+      <form id="catalog-search-form" class="scanner-form catalog-search">
+        <input id="catalog-search-input" type="text" placeholder="Cari vendor, CVE, domain breach, atau kata kunci..." aria-label="Cari katalog intelijen">
+        <button type="submit">Cari</button>
+      </form>
+    </div>
+
+    <div id="catalog-table-wrap" class="table-wrap">
+      <div class="loading-state">Memuat katalog intelijen...</div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(() => {
+  const esc = (s) => String(s ?? "")
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+  // 1. URL Scanner
+  const urlForm = document.getElementById("url-scan-form");
+  const urlInput = document.getElementById("url-scan-input");
+  const urlResult = document.getElementById("url-scan-result");
+  urlForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const url = urlInput.value.trim();
+    if (!url) return;
+    urlResult.hidden = false;
+    urlResult.innerHTML = '<div class="loading-state">Memeriksa tautan terhadap feed phishing &amp; Tranco...</div>';
+    try {
+      const res = await fetch("/api/intel/check-url", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({url})
+      });
+      const d = await res.json();
+      const cls = d.risk_score >= 70 ? "level-danger" : (d.risk_score >= 30 ? "level-warn" : "level-safe");
+      const signalsHtml = (d.signals || []).map((s) => `<li>${esc(s)}</li>`).join("");
+      urlResult.innerHTML = `
+        <div class="result-head">
+          <span class="level-badge ${cls}">${esc(d.level)}</span>
+          <span class="badge-mono">Skor Risiko: ${d.risk_score}/100</span>
+          ${d.tranco_rank ? `<span class="badge-mono">Tranco #${Number(d.tranco_rank).toLocaleString("id-ID")}</span>` : ""}
+        </div>
+        <div class="risk-meter" aria-label="Skor risiko ${d.risk_score} dari 100">
+          <div class="risk-fill ${cls}" style="width:${d.risk_score}%"></div>
+        </div>
+        <p class="result-host">Host: <code>${esc(d.host)}</code>${d.registrable && d.registrable !== d.host ? ` &middot; Domain: <code>${esc(d.registrable)}</code>` : ""}</p>
+        <ul class="result-signals">${signalsHtml || "<li>Tidak ada indikasi berbahaya terdeteksi.</li>"}</ul>
+      `;
+    } catch {
+      urlResult.innerHTML = '<p class="muted">Gagal memindai URL.</p>';
+    }
+  });
+
+  // 2. Password Auditor
+  const pwForm = document.getElementById("pw-scan-form");
+  const pwInput = document.getElementById("pw-scan-input");
+  const pwToggle = document.getElementById("pw-toggle-btn");
+  const pwResult = document.getElementById("pw-scan-result");
+  pwToggle.addEventListener("click", () => {
+    const show = pwInput.type === "password";
+    pwInput.type = show ? "text" : "password";
+    pwToggle.textContent = show ? "Sembunyi" : "Lihat";
+  });
+  pwForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const password = pwInput.value;
+    if (!password) return;
+    pwResult.hidden = false;
+    pwResult.innerHTML = '<div class="loading-state">Menghitung entropi &amp; memeriksa HIBP k-anonymity...</div>';
+    try {
+      const res = await fetch("/api/intel/check-password", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({password})
+      });
+      const d = await res.json();
+      const cls = (d.level === "KUAT") ? "level-safe" : (d.level === "SEDANG" ? "level-warn" : "level-danger");
+      const advHtml = (d.advice || []).map((a) => `<li>${esc(a)}</li>`).join("");
+      const hibpText = d.hibp_checked
+        ? (d.breach_count > 0 ? `${Number(d.breach_count).toLocaleString("id-ID")}x bocor` : "0x (Aman di HIBP)")
+        : "Offline";
+      pwResult.innerHTML = `
+        <div class="result-head">
+          <span class="level-badge ${cls}">${esc(d.level)}</span>
+          <span class="badge-mono">${d.length} char &middot; ${d.entropy_bits} bit</span>
+          <span class="badge-mono">Crack: ${esc(d.crack_time)}</span>
+          <span class="badge-mono">HIBP: ${esc(hibpText)}</span>
+        </div>
+        <ul class="result-signals">${advHtml}</ul>
+      `;
+    } catch {
+      pwResult.innerHTML = '<p class="muted">Gagal mengaudit kata sandi.</p>';
+    }
+  });
+
+  // 3. Catalog Explorer
+  let activeTab = "kev";
+  const tableWrap = document.getElementById("catalog-table-wrap");
+  const searchForm = document.getElementById("catalog-search-form");
+  const searchInput = document.getElementById("catalog-search-input");
+
+  async function loadCatalog(q = "") {
+    tableWrap.innerHTML = '<div class="loading-state">Memuat data...</div>';
+    try {
+      const endpoint = `/api/intel/${activeTab}?limit=20&q=${encodeURIComponent(q)}`;
+      const res = await fetch(endpoint);
+      const data = await res.json();
+      const items = data.items || [];
+      if (items.length === 0) {
+        tableWrap.innerHTML = '<p class="muted empty-state">Tidak ada entri yang cocok.</p>';
+        return;
+      }
+      if (activeTab === "kev") {
+        tableWrap.innerHTML = `
+          <table class="table">
+            <thead><tr><th>CVE ID</th><th>Vendor / Produk</th><th>Kerentanan</th><th>Ransomware</th><th>Ditambahkan</th></tr></thead>
+            <tbody>${items.map((r) => `
+              <tr>
+                <td><span class="intent-tag">${esc(r.cve_id)}</span></td>
+                <td><strong>${esc(r.vendor)}</strong><br><span class="text-caption">${esc(r.product)}</span></td>
+                <td>${esc(r.name)}</td>
+                <td><span class="score-pill">${esc(r.ransomware_use || "-")}</span></td>
+                <td class="time-cell">${esc(r.date_added)}</td>
+              </tr>`).join("")}
+            </tbody>
+          </table>`;
+      } else if (activeTab === "breaches") {
+        tableWrap.innerHTML = `
+          <table class="table">
+            <thead><tr><th>Insiden</th><th>Domain</th><th>Akun Terdampak</th><th>Data Bocor</th><th>Tanggal</th></tr></thead>
+            <tbody>${items.map((r) => `
+              <tr>
+                <td><strong>${esc(r.title)}</strong></td>
+                <td><code>${esc(r.domain || "-")}</code></td>
+                <td class="num-cell">${Number(r.pwn_count || 0).toLocaleString("id-ID")}</td>
+                <td>${esc(r.data_classes)}</td>
+                <td class="time-cell">${esc(r.breach_date)}</td>
+              </tr>`).join("")}
+            </tbody>
+          </table>`;
+      } else {
+        tableWrap.innerHTML = `
+          <table class="table">
+            <thead><tr><th>Tanggal</th><th>Laporan Hoaks / Penipuan</th><th>Kategori</th></tr></thead>
+            <tbody>${items.map((r) => `
+              <tr>
+                <td class="time-cell">${esc(r.published || "-")}</td>
+                <td><a href="${esc(r.link)}" target="_blank" rel="noopener">${esc(r.title)}</a></td>
+                <td>${esc(r.categories || "-")}</td>
+              </tr>`).join("")}
+            </tbody>
+          </table>`;
+      }
+    } catch {
+      tableWrap.innerHTML = '<p class="muted empty-state">Gagal memuat data katalog.</p>';
+    }
+  }
+
+  document.querySelectorAll(".tab-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".tab-btn").forEach((b) => {
+        b.classList.remove("active");
+        b.setAttribute("aria-selected", "false");
+      });
+      btn.classList.add("active");
+      btn.setAttribute("aria-selected", "true");
+      activeTab = btn.getAttribute("data-tab");
+      loadCatalog(searchInput.value.trim());
+    });
+  });
+
+  searchForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    loadCatalog(searchInput.value.trim());
+  });
+
+  loadCatalog();
+})();
+</script>
+{% endblock %}

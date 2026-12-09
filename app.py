@@ -118,6 +118,17 @@ def create_app(config: dict | None = None) -> Flask:
             },
         )
 
+    @app.route("/intel")
+    def intel_page():
+        theme = get_theme_or_404("aegis")
+        return render_template(
+            "intel.html",
+            theme=theme,
+            intel_counts=intel_db.counts(),
+            last_success_at=intel_db.last_success_at(),
+            sources=SUMBER,
+        )
+
     # ------------------------------------------------------------------ #
     # REST API (mengembalikan JSON)
     # ------------------------------------------------------------------ #
