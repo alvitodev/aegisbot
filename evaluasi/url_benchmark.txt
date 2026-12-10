@@ -1,0 +1,25 @@
+# AegisBot URL Scanner Evaluation Snapshot
+# Snapshot Date : 2026-12-10T03:19:55+07:00
+# Command       : python evaluate_url.py
+# Threshold     : risk_score >= 30
+
+[Database Counts (data/threat_intel.db)]
+phishing_domains : 151193
+phishing_urls    : 300
+legit_domains    : 10361
+tlds             : 1435
+public_suffixes  : 10567
+kev              : 1819
+breaches         : 1060
+scam_reports     : 10
+
+[Benchmark A: Lookup-Consistency Check (N = 800)]
+# 400 sampled OpenPhish + Phishing Army entries vs. 400 Tranco allowlisted domains
+tp=400, fp=0, tn=400, fn=0
+precision=100.0%, recall=100.0%, f1=100.0%, fpr=0.0%, accuracy=100.0%
+
+[Benchmark B: Heuristic-Only Evaluation on Synthetic Unseen URLs (N = 100)]
+# 50 synthetic lookalike/IP URLs outside blocklists vs. 50 synthetic benign HTTPS domains
+tp=49, fp=10, tn=40, fn=1
+precision=83.05%, recall=98.0%, f1=89.91%, fpr=20.0%, accuracy=89.0%
+# Note: All 10 false positives occurred on unlisted .net domains outside Tranco.

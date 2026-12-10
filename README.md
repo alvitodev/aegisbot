@@ -55,7 +55,10 @@ Incoming messages at `/api/chat` follow a dual-path pipeline:
 
 ## Evaluation & Tests
 
-- **Independent Accuracy Benchmark (`python evaluate.py --tema aegis`):** **100.0%** across 56 unseen queries (all 40 intents + 5 out-of-domain fallbacks) at threshold `0.45`.
+- **Intent Classification Benchmark (`python evaluate.py --tema aegis`):** **100.0%** across 56 test queries (all 40 intents + 5 out-of-domain fallbacks) at threshold `0.45`.
+- **URL Scanner Benchmark (`python evaluate_url.py`):** Recorded on snapshot `2026-12-10` (`151,193` phishing domains in `data/threat_intel.db`; see [`evaluasi/url_benchmark.txt`](evaluasi/url_benchmark.txt)):
+  - *Lookup-consistency check (`N = 800`):* `100.0%` precision/recall/F1 on sampled snapshot blocklist entries vs. Tranco allowlisted domains.
+  - *Heuristic-only on synthetic unseen URLs (`N = 100`):* **83.05% precision**, **98.0% recall**, **89.91% F1**, **20.0% FPR** (`TP=49, FP=10, TN=40, FN=1`; false positives occurred on unlisted `.net` domains).
 - **Automated Test Suite (`pytest -v`):** **53/53 passed** across `tests/test_app.py`, `tests/test_engine.py`, and `tests/test_intel.py`.
 
 ---
@@ -110,10 +113,13 @@ Open **`http://127.0.0.1:5000`** in your browser.
 
 Useful commands:
 ```powershell
-python evaluate.py --tema aegis --sweep   # Run threshold sweep evaluation
-pytest -v                                # Run all 53 unit & integration tests
-python cli.py --debug                    # Use the chatbot from terminal
+python evaluate.py --tema aegis --sweep   # Run NLP threshold sweep evaluation
+python evaluate_url.py                    # Run URL scanner consistency & heuristic benchmark
+pytest -v                                 # Run all 53 unit & integration tests
+python cli.py --debug                     # Use the chatbot from terminal
 ```
+
+> **Deployment Security Note:** `ADMIN_KEY` defaults to empty for local development, which leaves `/admin/aegis`, `/api/analytics/*`, `/api/intel/sync`, and intel CSV exports open without authentication. Set `ADMIN_KEY` via environment variable before deploying to a public host.
 
 ---
 
@@ -124,6 +130,7 @@ aegisbot/
 ├── app.py                   # Flask app, routes, REST API & CSV export
 ├── scraper.py               # 8-source threat intelligence scraper
 ├── evaluate.py              # NLP accuracy & threshold sweep evaluator
+├── evaluate_url.py          # URL scanner consistency & heuristic benchmark
 ├── cli.py                   # Interactive terminal mode
 ├── generate_charts.py       # 300-DPI chart generator from SQLite & eval
 ├── generate_screenshots.py  # Automated UI & terminal screenshot script
@@ -133,8 +140,10 @@ aegisbot/
 │   ├── intel_db.py          # Threat intel SQLite storage & CSV export
 │   ├── domains.py           # Mozilla PSL domain parser
 │   └── security_tools.py    # URL scanner, HIBP password audit & lookups
-├── themes/aegis.json        # 40-intent cybersecurity knowledge base
-├── evaluasi/aegis.csv       # 56 independent test queries
+├── themes/aegis.json        # 40-intent cybersecurity knowledge base (503 patterns)
+├── evaluasi/
+│   ├── aegis.csv            # 56 NLP evaluation queries
+│   └── url_benchmark.txt    # Recorded URL scanner benchmark snapshot (2026-12-10)
 ├── templates/               # Jinja2 HTML templates (base, chat, intel, admin, 404)
 ├── static/                  # CSS, JS & local assets
 ├── tests/                   # 53 pytest unit & integration tests
